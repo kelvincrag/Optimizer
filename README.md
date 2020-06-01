@@ -6,18 +6,23 @@ Probably you have been faced with high battery consumption in the first 3-4 days
 It should be after flashing or installing updates on older versions of Android starting from 6 and below.
 You have encountered such a system dialog as "Optimizing app xx from xx"
 
-## In Android 7.0, did they hide this from the user's eyes or delete it? Does this mean that the optimization has been removed?
+## In Android 7+, did they hide this from the user's eyes or delete it? Does this mean that the optimization has been removed?
 No, this is not such. This option was not lost, but simply postponed, and the postponement of this task causes the battery to run out. Do you think that optimization is happening in the background? The answer is not correct. It only starts under special conditions. Lack of this optimization will drain the battery. Optimization is not performed because we do not know how to fulfil the conditions necessary for its launch. The consequence of this is the accelerated discharge of the phone.
  
 You can often watch how the Android system consumes energy more than other applications. This is the result of not allowing the system to optimize.
 If in Android 6 and earlier optimization was forced, then starting with Android 7 and higher. A new option was added to skip this step and optimize applications on the fly (JIT, Just-In-Time) while using applications.
 At the same time, the initial optimization has not been deleted and only starts if the following conditions are met:
 
-•	the phone is connected to the charger,
-•	fully charged,
-•	turned on (the phone itself, not the screen),
-•	is not used,
-•	inactive (like after at least 30 minutes).
+> the phone is connected to the charger,
+
+> fully charged,
+
+> turned on (the phone itself, not the screen),
+
+> is not used,
+
+> inactive (like after at least 30 minutes).
+
 
 If these conditions are met, optimization begins.
 
@@ -58,21 +63,25 @@ cmd package bg-dexopt-job
 If you don't have adb installed go here (https://developer.android.com/studio/releases/platform-tools)
 
 ## F.A.Q
-1. What if I got tired waiting and stopped the whole thing?
+1. How do I install the script?
+> Simple. Put the script 'optimizer_script.bat' from releases (https://github.com/KelvinCrag/Optimizer/releases) in the same folder with your installed adb, by default it supposed to be c:/adb/platform-tools
+
+2. If I can run the command manually why should I still download the script you made?
+> Well, it saves your stress. Instead of typing the command and avoiding misspelled command just run my script.
+
+3. What if I got tired waiting and stopped the whole thing?
 > Disconnecting your phone will abort the process, it is completely safe to interrupt the process.
 On non-rooted devices you might see an error like this "user 2000 nor current process has Android.permission.Update_Device_Stats"
 
-2. Is the error massage I received very bad, am I going to lose my data?
+4. Is the error massage I received very bad, am I going to lose my data?
 > The error is safe to ignore and you don't need to worry. 
 If you're concerned you can run that command a second time and the error should not occur during the second run.
 
-3. If I can run the command manually why should I still download the script you made?
-> Well, it saves your stress. Instead of typing the command and avoiding misspelled command just run my script.
+5. What can I expect from the Optimization measures?
+> Better battery life and performance. Idle drain would be reduced to minimal.
 
-4. How do I now install the script?
-> Simple. Put the script 'optimizer_script.bat' in the same folder with your installed adb, by default it supposed to be c:/adb/platform-tools
 
-Note : You can also do this after clean flash, after complete restore app from titanium backup/migrate or from Google (Play Store).
+Note : You can also do this optimization; after clean flash, after complete restore app from titanium backup/migrate or from Google (Play Store).
 
 
 ## Curious what the code does? See here : 
