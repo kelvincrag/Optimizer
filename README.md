@@ -6,9 +6,6 @@ Probably you have been faced with high battery consumption in the first 3-4 days
 It should be after flashing or installing updates on older versions of Android starting from 6 and below.
 You have encountered such a system dialog as "Optimizing app xx from xx"
 
-## In Android 7+, did they hide this from the user's eyes or delete it? Does this mean that the optimization has been removed?
-No, this is not such. This option was not lost, but simply postponed, and the postponement of this task causes the battery to run out. Do you think that optimization is happening in the background? The answer is not correct. It only starts under special conditions. Lack of this optimization will drain the battery. Optimization is not performed because we do not know how to fulfil the conditions necessary for its launch. The consequence of this is the accelerated discharge of the phone.
- 
 You can often watch how the Android system consumes energy more than other applications. This is the result of not allowing the system to optimize.
 If in Android 6 and earlier optimization was forced, then starting with Android 7 and higher. A new option was added to skip this step and optimize applications on the fly (JIT, Just-In-Time) while using applications.
 At the same time, the initial optimization has not been deleted and only starts if the following conditions are met:
@@ -25,9 +22,6 @@ At the same time, the initial optimization has not been deleted and only starts 
 
 
 If these conditions are met, optimization begins.
-
-## Why do we need this optimization?
-Because application developers cannot do this for each set of hardware and each device is already. It compiles applications into the most efficient code for its processor. So just use your device and let it take care of the cache itself or help your device make full optimization with simple command.
 
 ## Quick note
 If you dirty flash a lot you might randomly experience longer app launch times after flashing a ROM and the only apparent way to fix it was to do a clean flash.
@@ -60,32 +54,47 @@ su -c "cmd package bg-dexopt-job"
 adb shell
 cmd package bg-dexopt-job
 
-If you don't have adb installed go here (https://developer.android.com/studio/releases/platform-tools)
+If you don't have adb installed go [here](https://developer.android.com/studio/releases/platform-tools)
 
 ## F.A.Q
-1. How do I install the script?
-> Simple. Put the script 'optimizer_script.bat' from releases (https://github.com/KelvinCrag/Optimizer/releases) in the same folder with your installed adb, by default it supposed to be c:/adb/platform-tools
 
-2. If I can run the command manually why should I still download the script you made?
+1. How do I install the script in **linux and MacOS**?
+> You don't. Just manually run the command above in terminal.
+
+2. How do I install the script in **windows**?
+> Simple. Put the script 'optimizer_script.bat' from [releases](https://github.com/KelvinCrag/Optimizer/releases) in the same folder with your installed adb, by default it supposed to be c:/adb/platform-tools
+
+3. If I can run the command manually why should I still download the script you made?
 > Well, it saves your stress. Instead of typing the command and avoiding misspelled command just run my script.
 
-3. What if I got tired waiting and stopped the whole thing?
+4. What if I got tired waiting and stopped the whole thing?
 > Disconnecting your phone will abort the process, it is completely safe to interrupt the process.
 On non-rooted devices you might see an error like this "user 2000 nor current process has Android.permission.Update_Device_Stats"
 
-4. Is the error massage I received very bad, am I going to lose my data?
+5. Is the error massage I received very bad, am I going to lose my data?
 > The error is safe to ignore and you don't need to worry. 
 If you're concerned you can run that command a second time and the error should not occur during the second run.
 
-5. What can I expect from the Optimization measures?
+6. In Android 7+, did they hide this from the user's eyes or delete it? Does this mean that the optimization has been removed?
+> No, this is not such. This option was not lost, but simply postponed, and the postponement of this task causes the battery to run out. Do you think that optimization is happening in the background? The answer is not correct. It only starts under special conditions. Lack of this optimization will drain the battery. Optimization is not performed because we do not know how to fulfil the conditions necessary for its launch. The consequence of this is the accelerated discharge of the phone.
+ 
+7. What can I expect from the Optimization measures?
 > Better battery life and performance. Idle drain would be reduced to minimal.
 
+8. Why do we need this optimization?
+> It is because application developers cannot do this for each set of hardware and each device is already. It compiles applications into the most efficient code for its processor. So just use your device and let it take care of the cache itself or help your device make full optimization with simple command.
+
+
+## Troubleshooting
+
+If you get some errors like `unrecognised device` and some other follow up errors, maybe it's because you haven’t used USB debugging before.
+
+To avoid this, make sure you accept **USB debugging authorization** when it pops up in your device after running the script and then run the script again. You can also choose to tick **always allow authorization from this computer** to avoid the stress of always accepting when you feel like running this script (optimizing) or others.
 
 Note : You can also do this optimization; after clean flash, after complete restore app from titanium backup/migrate or from Google (Play Store).
 
 
-## Curious what the code does? See here : 
-https://android.googlesource.com/platform/frameworks/base.git/+/f7edab63d9358b9a4e0dbec3243f6db9f50a2bbe
+## Curious what the code does? See [here](https://android.googlesource.com/platform/frameworks/base.git/+/f7edab63d9358b9a4e0dbec3243f6db9f50a2bbe)
 
 credit : 
 - tomascus @ xda-developers
