@@ -34,14 +34,15 @@ What I found fixed the issue was to manually run dex2oat on everything after it 
 ### How to:
 
 ## If you have root/magisk:
+
 1. Open terminal and enter the following commands (allow the terminal for root in magisk when it asked):
 
-su -c "cmd package bg-dexopt-job"
+`su -c "cmd package bg-dexopt-job"`
 
 2. Just wait until it completed by itself (on Android 10 will display "Success", on Nougat-Pie it just a new prompt line)
 
-
 ## If you don't have root:
+
 > Prepping your phone - 
 1. Navigate to settings
 2. Go to **System > About Phone > Build number**
@@ -51,20 +52,19 @@ su -c "cmd package bg-dexopt-job"
 
 > Running command -
 1. On your computer, enter the following commands in a console/terminal window:
-adb shell
-cmd package bg-dexopt-job
+
+`adb shell cmd package bg-dexopt-job`
 
 If you don't have adb installed go [here](https://developer.android.com/studio/releases/platform-tools)
 
 ## F.A.Q
-
 1. How do I install the script in **linux and MacOS**?
 > You don't. Just manually run the command above in terminal.
 
 2. How do I install the script in **windows**?
 > Simple. Put the script 'optimizer_script.bat' from [releases](https://github.com/KelvinCrag/Optimizer/releases) in the same folder with your installed adb, by default it supposed to be c:/adb/platform-tools
 
-3. If I can run the command manually why should I still download the script you made?
+3. If I can run the command manually why should I still download the script you made ?
 > Well, it saves your stress. Instead of typing the command and avoiding misspelled command just run my script.
 
 4. What if I got tired waiting and stopped the whole thing?
@@ -85,16 +85,10 @@ If you're concerned you can run that command a second time and the error should 
 > It is because application developers cannot do this for each set of hardware and each device is already. It compiles applications into the most efficient code for its processor. So just use your device and let it take care of the cache itself or help your device make full optimization with simple command.
 
 
-## Troubleshooting
-
-If you get some errors like `unrecognised device` and some other follow up errors, maybe it's because you haven’t used USB debugging before.
-
-To avoid this, make sure you accept **USB debugging authorization** when it pops up in your device after running the script and then run the script again. You can also choose to tick **always allow authorization from this computer** to avoid the stress of always accepting when you feel like running this script (optimizing) or others.
-
 Note : You can also do this optimization; after clean flash, after complete restore app from titanium backup/migrate or from Google (Play Store).
 
 
-## Curious what the code does? See [here](https://android.googlesource.com/platform/frameworks/base.git/+/f7edab63d9358b9a4e0dbec3243f6db9f50a2bbe)
+### Curious what the code does? See here: https://android.googlesource.com/platform/frameworks/base.git/+/f7edab63d9358b9a4e0dbec3243f6db9f50a2bbe
 
 credit : 
 - tomascus @ xda-developers
