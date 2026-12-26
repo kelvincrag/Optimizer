@@ -1,68 +1,188 @@
 @ECHO OFF
+setlocal
 cls
-set NLM=^
 
+set "divider=****************"
 
-set NL=^^^%NLM%%NLM%^%NLM%%NLM%
+echo.
+echo OPTIMIZER
 
-SET divider=****************
+set "ADB="
+if exist "%~dp0adb.exe" (
+    set "ADB=%~dp0adb.exe"
+) else if exist "adb.exe" (
+    set "ADB=adb.exe"
+) else (
+    where adb >nul 2>&1
+    if not errorlevel 1 set "ADB=adb"
+)
+setlocal EnableDelayedExpansion
 
-echo %NL%OPTIMIZER
-
-if not exist adb.exe (
-	echo %NL%%divider%
-	 echo Unable to find adb. Please make sure you've installed ADB and this script is in adb platform-tools folder%NL%before running this script
-	echo %divider%
-	pause
-	EXIT /B 0
+if not defined ADB (
+    echo.
+    echo %divider%
+    echo Unable to find adb. Please install Android SDK Platform-Tools, place this script in the platform-tools folder, or add adb to PATH.
+    echo %divider%
+    pause
+    EXIT /B 1
 )
 
-echo %NL%Checking connected devices. . .
+echo.
+echo Checking connected devices...
+"%ADB%" start-server >nul 2>&1
 
-adb.exe devices > devices.txt
-if "%1"=="-v" (
-	type devices.txt
-)
-findstr /c:"device" devices.txt | find /c /v "" > temp.txt
-set /p devicecount=<temp.txt
-del temp.txt
-del devices.txt
-
-IF "%devicecount%"=="1" (
-	echo %divider%
-    ECHO No devices found. Please make sure your device is connected, USB debugging is enabled, and that they are authorised%NL%^(check screen for prompt^), then run the script again
-	echo %divider%
-	pause
-	EXIT /B 0
-)
-IF "%devicecount%" NEQ "2" (
-	echo %divider%
-    ECHO Multiple devices found, please disconnect all but the device you wish to use debloater script on, then run the script again
-	echo %divider%
-	pause
-	EXIT /B 0
+set /a DEVCOUNT=0
+set /a UNAUTHCOUNT=0
+set /a OFFLINECOUNT=0
+for /f "usebackq skip=1 tokens=1,2" %%a in (`""%ADB%" devices"`) do (
+    if /i "%~1"=="-v" echo %%a %%b
+    if /i "%%b"=="device" set /a DEVCOUNT+=1
+    if /i "%%b"=="unauthorized" set /a UNAUTHCOUNT+=1
+    if /i "%%b"=="offline" set /a OFFLINECOUNT+=1
 )
 
-for /F "delims=" %%a in ('adb.exe shell getprop ro.product.device') do set DEVICE=%%a
-for /F "delims=" %%a in ('adb.exe shell getprop ro.build.product') do set PRODUCT=%%a
-for /F "delims=" %%a in ('adb.exe shell getprop ro.build.id') do set ID=%%a
+if %DEVCOUNT% EQU 0 (
+    echo.
+    echo %divider%
+    if %UNAUTHCOUNT% GTR 0 (
+        echo Device found, but USB debugging is unauthorized. Please accept the authorization prompt on your phone screen, then run the script again.
+    ) else if %OFFLINECOUNT% GTR 0 (
+        echo Device is offline. Reconnect your USB cable or restart ADB, then run the script again.
+    ) else (
+        echo No devices found. Please make sure your device is connected, USB debugging is enabled, and the connection is authorized, then run the script again.
+    )
+    echo %divider%
+    pause
+    EXIT /B 1
+)
 
-echo %NL%Detected: %DEVICE% (%PRODUCT%)
-echo Firmware: %ID%
+if %DEVCOUNT% GTR 1 (
+    echo.
+    echo %divider%
+    echo Multiple devices found. Please disconnect all but the device you wish to use the Optimizer script on, then run the script again.
+    echo %divider%
+    pause
+    EXIT /B 1
+)
 
-echo %NL%Optimizing using speed-profile. The time taken for this process to get completed is dependent on the amount of apps and SoC present in your device. Recent phones can complete this job under 5 mins while older mid range might take 15-20 mins%NL%Note that disconnecting your device during this optimization will abort the process
+set "DEVICE=unknown"
+set "PRODUCT=unknown"
+set "ID=unknown"
+set "ANDROID_VER=unknown"
+set /a SDK=0
+for /F "usebackq delims=" %%a in (`""%ADB%" shell getprop ro.product.device"`) do set "DEVICE=%%a"
+for /F "usebackq delims=" %%a in (`""%ADB%" shell getprop ro.build.product"`) do set "PRODUCT=%%a"
+for /F "usebackq delims=" %%a in (`""%ADB%" shell getprop ro.build.id"`) do set "ID=%%a"
+for /F "usebackq delims=" %%a in (`""%ADB%" shell getprop ro.build.version.release"`) do set "ANDROID_VER=%%a"
+for /F "usebackq delims=" %%a in (`""%ADB%" shell getprop ro.build.version.sdk"`) do set /a SDK=%%a 2>nul
 
+echo.
+echo Detected: !DEVICE! ^(!PRODUCT!^)
+echo Android:  !ANDROID_VER! ^(API !SDK!^)
+echo Firmware: !ID!
+
+if %SDK% LSS 24 (
+    echo.
+    echo %divider%
+    echo Android !ANDROID_VER! ^(API !SDK!^) does not support background ART dexopt jobs ^(requires Android 7.0 / API 24+^).
+    echo %divider%
+    pause
+    EXIT /B 1
+)
+
+set "MODE=optimize"
+if /i "%~1"=="--reset" set "MODE=reset"
+if /i "%~1"=="-r" set "MODE=reset"
+if /i "%~2"=="--reset" set "MODE=reset"
+if /i "%~2"=="-r" set "MODE=reset"
+
+if "%MODE%"=="optimize" (
+    echo.
+    echo Select an action:
+    echo   [1] Optimize apps ^(Recommended, default^)
+    echo   [2] Force compile all apps ^(speed-profile; use if option 1 fails or finishes instantly^)
+    echo   [3] Reset / undo app optimization
+    set "CHOICE=1"
+    set /p "CHOICE=Enter choice [1/2/3]: "
+    if "!CHOICE!"=="2" set "MODE=force"
+    if "!CHOICE!"=="3" set "MODE=reset"
+)
+
+if "%MODE%"=="reset" (
+    echo.
+    echo Resetting ART compilation profiles and compiled code to system defaults...
+    "%ADB%" shell cmd package compile --reset -a
+    if %SDK% GEQ 34 (
+        "%ADB%" shell pm art cleanup
+    )
+    echo.
+    echo Reset complete! Please reboot your device to finish restoring default state.
+    echo.
+    echo Press any key to exit...
+    pause>nul
+    EXIT /B 0
+)
+
+if "%MODE%"=="force" (
+    echo.
+    echo Forcing speed-profile compilation on all apps. This can take 5-20 minutes depending on your device and app count.
+    echo Do not disconnect your device during optimization.
+    echo.
+    pause
+    cls
+    echo.
+    echo Running speed-profile compilation...
+    "%ADB%" shell cmd package compile -m speed-profile -f -a
+    echo.
+    echo Optimization is now finished!
+    echo.
+    echo Press any key to exit...
+    pause>nul
+    EXIT /B 0
+)
+
+echo.
+echo Optimizing using speed-profile. The time taken depends on your app count and SoC ^(recent phones may finish in under 5 minutes; older devices may take 15-20 minutes^).
+echo Note: Disconnecting your device during optimization will abort the process.
 echo.
 pause
 cls
 
-echo %NL%This is an automated process just wait until it's completed by itself%NL%(on Android 10 will display "Success", on Nougat-Pie it just a new prompt line). . .
-adb.exe shell cmd package bg-dexopt-job
+echo.
+echo This is an automated process. Please wait until it completes...
 
-echo %NL%Optimization is now finished!
+set "OPT_FAILED=0"
+if %SDK% GEQ 34 (
+    echo Running ART Service background dexopt ^(Android 14+^)...
+    for /f "usebackq delims=" %%L in (`""%ADB%" shell pm art dexopt-packages -r bg-dexopt 2^>^&1"`) do (
+        set "LINE=%%L"
+        echo(!LINE!
+        echo(!LINE!| findstr /i /r /c:"^Failure" /c:"^Error" /c:"^adb.*error:" /c:"Unknown command" >nul && set "OPT_FAILED=1"
+    )
+) else (
+    echo Running Package Manager background dexopt ^(Android 7-13^)...
+    for /f "usebackq delims=" %%L in (`""%ADB%" shell cmd package bg-dexopt-job 2^>^&1"`) do (
+        set "LINE=%%L"
+        echo(!LINE!
+        echo(!LINE!| findstr /i /r /c:"^Failure" /c:"^Error" /c:"^adb.*error:" /c:"Unknown command" >nul && set "OPT_FAILED=1"
+    )
+)
 
-echo %NL%Anytime you clean flash, complete restore apps from titanium backup/migrate or from Google (Play Store) and you face battery drain or lags, You may choose to open the script back and run this command
+if "!OPT_FAILED!"=="1" (
+    echo.
+    echo %divider%
+    echo Background dexopt failed or is unavailable on this ROM ^(common after some OEM updates or under thermal/battery limits^).
+    echo Running fallback: cmd package compile -m speed-profile -f -a
+    echo %divider%
+    "%ADB%" shell cmd package compile -m speed-profile -f -a
+)
 
-echo%NL%Press any key to exit. . .
+echo.
+echo Optimization is now finished!
+echo.
+echo Anytime you clean flash, restore apps, or notice lag/battery drain after an update, you can re-run this script.
+echo To undo compilation changes later, run this script with --reset or choose option [3].
+echo.
+echo Press any key to exit...
 pause>nul
-exit
+EXIT /B 0

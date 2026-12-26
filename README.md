@@ -27,11 +27,16 @@ And it seems to improve idle drain (high battery usage by the system) because we
 
 ## If you have root/magisk:
 
-1. Open a terminal (e.g termux or terminal on playstore) and enter the following commands (allow the terminal for root in magisk when it asked):
+1. Open a terminal (e.g. Termux or another terminal app) and grant root access:
 
-`su -c "cmd package bg-dexopt-job"`
+- **Android 7–13:**
+  `su -c "cmd package bg-dexopt-job"`
+- **Android 14+:**
+  `su -c "pm art dexopt-packages -r bg-dexopt"`
+- **Fallback / forced `speed-profile` compilation (if the command above returns `Failure` or finishes instantly):**
+  `su -c "cmd package compile -m speed-profile -f -a"`
 
-2. Just wait until it is completed by itself (on Android 10+ will display "Success", on Nougat-Pie it will bring just a new prompt line)
+2. Wait until it completes by itself (on Android 10+ it displays `"Success"`, on Nougat–Pie it returns to a new prompt line).
 ![Screenshot](https://telegra.ph/file/7e75e1c0165d99efa87eb.jpg)
 
 ## If you don't have root:
@@ -44,9 +49,14 @@ And it seems to improve idle drain (high battery usage by the system) because we
 5. Once enabled, Go to your PC
 
 > Running command without script -
-1. On your computer, enter the following commands in a console/terminal window:
+1. On your computer, enter the appropriate command in a console/terminal window (if using an on-device wireless ADB shell such as LADB, omit the `adb shell` prefix):
 
-`adb shell cmd package bg-dexopt-job`
+- **Android 7–13:**
+  `adb shell cmd package bg-dexopt-job`
+- **Android 14+:**
+  `adb shell pm art dexopt-packages -r bg-dexopt`
+- **Fallback / forced `speed-profile` compilation (if `bg-dexopt-job` returns `Failure` or finishes instantly):**
+  `adb shell cmd package compile -m speed-profile -f -a`
 
 If you don't have adb installed go [here](https://developer.android.com/studio/releases/platform-tools)
 
@@ -57,11 +67,11 @@ If you don't have adb installed go [here](https://developer.android.com/studio/r
 1. How do I install the script in **Linux and macOS**?
 > You don't. Just manually run the command above in the terminal.
 
-2. How do I install the script in **windows**?
-> Simple. Put the script 'optimizer_script.bat' from [releases](https://github.com/KelvinCrag/Optimizer/releases) in the same folder with your installed adb, by default it's c:/adb/platform-tools, then double click to run the script.
+2. How do I install the script in **Windows**?
+> Download `optimizer_script` (or `optimizer_script.bat` from [releases](https://github.com/KelvinCrag/Optimizer/releases)), place it in your `adb` folder (by default `C:\adb\platform-tools`, or anywhere if `adb` is in your system `PATH`), and double-click to run it. You can also pass `--reset` to undo optimization directly.
 
 3. If I can run the command manually why should I still download the script you made?
-> Well, it saves your stress. Instead of typing the command and avoiding misspelt command just run my script.
+> Well, it saves your stress. Instead of typing the command and avoiding misspelt commands, just run the script—it also checks your Android version automatically and falls back if `bg-dexopt-job` fails.
 
 4. What if I got tired of waiting and stopped the whole thing?
 > Disconnecting your phone will abort the process, it is completely safe to interrupt the process.
@@ -79,6 +89,19 @@ If you're concerned you can run that command a second time and the error should 
 
 8. Why do we need this optimization?
 > It is because application developers cannot do this for each set of hardware and each device is already. It compiles applications into the most efficient code for its processor. So just use your device and let it take care of the cache itself or help your device make full optimization with simple commands.
+
+9. Why does `cmd package bg-dexopt-job` print `Failure` (e.g. on Samsung One UI)?
+> Some OEM updates (such as Samsung One UI security patches) or device conditions (thermal throttling, low battery, or low storage) prevent the background dexopt job from running manually. Use the fallback command instead:
+> `adb shell cmd package compile -m speed-profile -f -a`
+> (On Samsung devices, Samsung's **Good Guardians → Galaxy App Booster** performs a similar optimization natively.)
+
+10. Why does `cmd package bg-dexopt-job` print `Success` instantly on Android 14+?
+> Android 14 introduced **ART Service** (`pm art`), which manages background dexopt separately from the legacy Package Manager path. Run `adb shell pm art dexopt-packages -r bg-dexopt`, or force a full profile-guided pass with `adb shell cmd package compile -m speed-profile -f -a` (also available as option `[2]` in `optimizer_script`).
+
+11. How do I undo, remove, or disable this?
+> Optimizer does **not** install any app, service, or persistent background job on your phone—it only triggers Android's built-in ART optimizer once. If you want to clear compiled code/profiles and return apps to the system default state, run:
+> `adb shell cmd package compile --reset -a`
+> (On Android 14+, you can also run `adb shell pm art cleanup`, or choose option `[3]` / `--reset` in `optimizer_script`), then reboot your phone.
 
 
 Note: You can also do this optimization; after clean flash, after complete restore app from titanium backup/migrate or from Google (Play Store).
