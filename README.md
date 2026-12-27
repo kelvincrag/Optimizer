@@ -64,44 +64,21 @@ If you don't have adb installed go [here](https://developer.android.com/studio/r
  
 
 ## F.A.Q
-1. How do I install the script in **Linux and macOS**?
-> You don't. Just manually run the command above in the terminal.
+1. **How do I install and use the script?**
+> - **Windows:** Download `optimizer_script.bat` from [releases](https://github.com/KelvinCrag/Optimizer/releases), place it in your `adb` folder (default `C:\adb\platform-tools`, or anywhere if `adb` is on `PATH`), and double-click to run. It checks your Android version automatically, falls back on `Failure`, and avoids command typos.
+> - **Linux / macOS:** Run the terminal commands listed above directly—no script needed.
 
-2. How do I install the script in **Windows**?
-> Download `optimizer_script` (or `optimizer_script.bat` from [releases](https://github.com/KelvinCrag/Optimizer/releases)), place it in your `adb` folder (by default `C:\adb\platform-tools`, or anywhere if `adb` is in your system `PATH`), and double-click to run it. You can also pass `--reset` to undo optimization directly.
+2. **Can I interrupt the process, and is the `Update_Device_Stats` error safe?**
+> Yes. Disconnecting your phone safely aborts the process with no data loss. On non-rooted devices, an error mentioning `Android.permission.Update_Device_Stats` is harmless and safe to ignore (re-running usually clears it).
 
-3. If I can run the command manually why should I still download the script you made?
-> Well, it saves your stress. Instead of typing the command and avoiding misspelt commands, just run the script—it also checks your Android version automatically and falls back if `bg-dexopt-job` fails.
+3. **What if `cmd package bg-dexopt-job` prints `Failure` or finishes instantly?**
+> Some OEM updates (such as Samsung One UI patches) or thermal/battery limits cause `bg-dexopt-job` to return `Failure`, while Android 14+ uses ART Service (`pm art dexopt-packages -r bg-dexopt`) instead of the legacy path. In either case, run `adb shell cmd package compile -m speed-profile -f -a` (option `[2]` in `optimizer_script`). Samsung users can also use **Good Guardians → Galaxy App Booster**.
 
-4. What if I got tired of waiting and stopped the whole thing?
-> Disconnecting your phone will abort the process, it is completely safe to interrupt the process.
-On non-rooted devices, you might see an error like this "user 2000 nor current process has Android.permission.Update_Device_Stats"
+4. **How do I undo, remove, or disable this?**
+> Nothing persistent is installed—it only triggers Android's built-in ART optimizer once. To clear compiled code and profiles back to system defaults, run `adb shell cmd package compile --reset -a` (and `adb shell pm art cleanup` on Android 14+, or use option `[3]` / `--reset` in `optimizer_script`), then reboot.
 
-5. Is the error message I received very bad, am I going to lose my data?
-> The error is safe to ignore and you don't need to worry. 
-If you're concerned you can run that command a second time and the error should not occur during the second run.
-
-6. In Android 7+, did they hide this from the user's eyes or delete it? Does this mean that the optimization has been removed?
-> No, this is not such. This option was not lost, but simply postponed, and the postponement of this task causes the battery to run out. Do you think that optimization is happening in the background? The answer is not correct. It only starts under special conditions. The lack of this optimization will drain the battery. Optimization is not performed because we do not know how to fulfil the conditions necessary for its launch. The consequence of this is the accelerated discharge of the phone.
- 
-7. What can I expect from the Optimization measures?
-> Better battery life and performance. The idle drain would be reduced to a minimum.
-
-8. Why do we need this optimization?
-> It is because application developers cannot do this for each set of hardware and each device is already. It compiles applications into the most efficient code for its processor. So just use your device and let it take care of the cache itself or help your device make full optimization with simple commands.
-
-9. Why does `cmd package bg-dexopt-job` print `Failure` (e.g. on Samsung One UI)?
-> Some OEM updates (such as Samsung One UI security patches) or device conditions (thermal throttling, low battery, or low storage) prevent the background dexopt job from running manually. Use the fallback command instead:
-> `adb shell cmd package compile -m speed-profile -f -a`
-> (On Samsung devices, Samsung's **Good Guardians → Galaxy App Booster** performs a similar optimization natively.)
-
-10. Why does `cmd package bg-dexopt-job` print `Success` instantly on Android 14+?
-> Android 14 introduced **ART Service** (`pm art`), which manages background dexopt separately from the legacy Package Manager path. Run `adb shell pm art dexopt-packages -r bg-dexopt`, or force a full profile-guided pass with `adb shell cmd package compile -m speed-profile -f -a` (also available as option `[2]` in `optimizer_script`).
-
-11. How do I undo, remove, or disable this?
-> Optimizer does **not** install any app, service, or persistent background job on your phone—it only triggers Android's built-in ART optimizer once. If you want to clear compiled code/profiles and return apps to the system default state, run:
-> `adb shell cmd package compile --reset -a`
-> (On Android 14+, you can also run `adb shell pm art cleanup`, or choose option `[3]` / `--reset` in `optimizer_script`), then reboot your phone.
+5. **Why is manual optimization useful, and what can I expect?**
+> Compiling apps into device-specific machine code improves app launch speed, smoothness, and idle battery drain—especially after ROM updates, dirty flashes, or restoring apps.
 
 
 Note: You can also do this optimization; after clean flash, after complete restore app from titanium backup/migrate or from Google (Play Store).
