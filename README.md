@@ -58,15 +58,16 @@ And it seems to improve idle drain (high battery usage by the system) because we
 - **Fallback / forced `speed-profile` compilation (if `bg-dexopt-job` returns `Failure` or finishes instantly):**
   `adb shell cmd package compile -m speed-profile -f -a`
 
-If you don't have adb installed go [here](https://developer.android.com/studio/releases/platform-tools)
+If you don't have adb installed, either use the **[WebUSB browser runner](https://kelvincrag.github.io/Optimizer/webusb.html)** (no download needed), let `optimizer_script.bat` auto-download ADB, or grab Platform-Tools [here](https://developer.android.com/studio/releases/platform-tools).
 
-# [Download Script](https://github.com/KelvinCrag/Optimizer/releases) [![Github All Releases](https://img.shields.io/github/downloads/kelvincrag/optimizer/total.svg)]()
+# [Run in Browser (WebUSB)](https://kelvincrag.github.io/Optimizer/webusb.html) | [Download Script](https://github.com/KelvinCrag/Optimizer/releases) [![Github All Releases](https://img.shields.io/github/downloads/kelvincrag/optimizer/total.svg)]()
  
 
 ## F.A.Q
-1. **How do I install and use the script?**
-> - **Windows:** Download `optimizer_script.bat` from [releases](https://github.com/KelvinCrag/Optimizer/releases), place it in your `adb` folder (default `C:\adb\platform-tools`, or anywhere if `adb` is on `PATH`), and double-click to run. It checks your Android version automatically, falls back on `Failure`, and avoids command typos.
-> - **Linux / macOS:** Run the terminal commands listed above directly—no script needed.
+1. **How do I install and use the script (or WebUSB)?**
+> - **Browser (Any OS, no download):** Open [Optimizer WebUSB](https://kelvincrag.github.io/Optimizer/webusb.html) in Chrome or Edge, connect via USB, and click **Connect Android Device**.
+> - **Windows:** Download `optimizer_script.bat` from [releases](https://github.com/KelvinCrag/Optimizer/releases) and double-click to run it from any folder. It finds `adb` automatically (or offers to download official Android SDK Platform-Tools on first run), detects your Android version, falls back on `Failure`, and avoids command typos.
+> - **Linux / macOS:** Run the terminal commands listed above directly (or use WebUSB)—no script needed.
 
 2. **Can I interrupt the process, and is the `Update_Device_Stats` error safe?**
 > Yes. Disconnecting your phone safely aborts the process with no data loss. On non-rooted devices, an error mentioning `Android.permission.Update_Device_Stats` is harmless and safe to ignore (re-running usually clears it).

@@ -7,25 +7,79 @@ set "divider=****************"
 echo.
 echo OPTIMIZER
 
+set "OPT_DIR=%LOCALAPPDATA%\Optimizer"
+if "%LOCALAPPDATA%"=="" set "OPT_DIR=%TEMP%\Optimizer"
+
 set "ADB="
 if exist "%~dp0adb.exe" (
     set "ADB=%~dp0adb.exe"
 ) else if exist "adb.exe" (
     set "ADB=adb.exe"
+) else if exist "%~dp0platform-tools\adb.exe" (
+    set "ADB=%~dp0platform-tools\adb.exe"
+) else if exist "%OPT_DIR%\platform-tools\adb.exe" (
+    set "ADB=%OPT_DIR%\platform-tools\adb.exe"
+) else if exist "C:\adb\platform-tools\adb.exe" (
+    set "ADB=C:\adb\platform-tools\adb.exe"
+) else if exist "C:\platform-tools\adb.exe" (
+    set "ADB=C:\platform-tools\adb.exe"
+) else if exist "%LOCALAPPDATA%\Android\Sdk\platform-tools\adb.exe" (
+    set "ADB=%LOCALAPPDATA%\Android\Sdk\platform-tools\adb.exe"
 ) else (
     where adb >nul 2>&1
     if not errorlevel 1 set "ADB=adb"
 )
-setlocal EnableDelayedExpansion
 
 if not defined ADB (
     echo.
     echo %divider%
-    echo Unable to find adb. Please install Android SDK Platform-Tools, place this script in the platform-tools folder, or add adb to PATH.
+    echo ADB was not found on this PC.
+    echo Optimizer can automatically download official Android SDK Platform-Tools from Google:
+    echo   https://dl.google.com/android/repository/platform-tools-latest-windows.zip
+    echo Install location: "%OPT_DIR%\platform-tools"
     echo %divider%
-    pause
-    EXIT /B 1
+    set "FETCH_ADB=Y"
+    set /p "FETCH_ADB=Download and extract Android SDK Platform-Tools now? [Y/n]: "
 )
+
+if not defined ADB (
+    if /i "%FETCH_ADB%"=="n" (
+        echo.
+        echo Please download Android SDK Platform-Tools manually from:
+        echo   https://developer.android.com/tools/releases/platform-tools
+        echo Then place this script in the platform-tools folder or add adb to PATH.
+        pause
+        EXIT /B 1
+    )
+    if /i "%FETCH_ADB%"=="no" (
+        echo.
+        echo Please download Android SDK Platform-Tools manually from:
+        echo   https://developer.android.com/tools/releases/platform-tools
+        echo Then place this script in the platform-tools folder or add adb to PATH.
+        pause
+        EXIT /B 1
+    )
+    set "OPT_ZIP=%TEMP%\platform-tools-latest-windows.zip"
+    set "OPT_DEST=%OPT_DIR%"
+    if not exist "%OPT_DEST%" mkdir "%OPT_DEST%" 2>nul
+    echo.
+    echo Downloading Android SDK Platform-Tools from Google...
+    powershell -NoProfile -ExecutionPolicy Bypass -Command "$ProgressPreference='SilentlyContinue'; [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12; Invoke-WebRequest -Uri 'https://dl.google.com/android/repository/platform-tools-latest-windows.zip' -OutFile $env:OPT_ZIP -UseBasicParsing; Write-Host 'Extracting...'; Expand-Archive -LiteralPath $env:OPT_ZIP -DestinationPath $env:OPT_DEST -Force; Remove-Item -LiteralPath $env:OPT_ZIP -Force -ErrorAction SilentlyContinue"
+    if exist "%OPT_DEST%\platform-tools\adb.exe" (
+        set "ADB=%OPT_DEST%\platform-tools\adb.exe"
+        echo Platform-Tools installed successfully!
+    ) else (
+        echo.
+        echo %divider%
+        echo Failed to download or extract Android SDK Platform-Tools.
+        echo Please check your internet connection or download manually from:
+        echo   https://developer.android.com/tools/releases/platform-tools
+        echo %divider%
+        pause
+        EXIT /B 1
+    )
+)
+setlocal EnableDelayedExpansion
 
 echo.
 echo Checking connected devices...

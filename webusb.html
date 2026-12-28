@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Optimizer WebUSB — Android Dexopt Without Installing ADB</title>
+  <style>
+    :root {
+      color-scheme: dark light;
+      --bg: #0f1419;
+      --surface: #182028;
+      --surface-2: #1f2933;
+      --border: #2b3744;
+      --text: #e6edf3;
+      --muted: #8b9bb0;
+      --accent: #3ddc84;
+      --accent-hover: #2bc470;
+      --accent-text: #072213;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --info: #38bdf8;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg: #f4f7f9;
+        --surface: #ffffff;
+        --surface-2: #f0f4f8;
+        --border: #d7e0ea;
+        --text: #111827;
+        --muted: #52606d;
+        --accent: #16a34a;
+        --accent-hover: #15803d;
+        --accent-text: #ffffff;
+      }
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 24px 16px 48px;
+    }
+
+    .container {
+      max-width: 780px;
+      margin: 0 auto;
+      display: grid;
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+    }
+
+    header.card {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.45rem;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--accent) 18%, transparent);
+      color: var(--accent);
+      border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+    }
+
+    .subtitle {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    a {
+      color: var(--info);
+      text-decoration: none;
+    }
+    a:hover { text-decoration: underline; }
+
+    .banner {
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+    }
+    .banner.warn {
+      border-color: color-mix(in srgb, var(--warn) 50%, transparent);
+      background: color-mix(in srgb, var(--warn) 12%, transparent);
+    }
+    .banner.danger {
+      border-color: color-mix(in srgb, var(--danger) 50%, transparent);
+      background: color-mix(in srgb, var(--danger) 12%, transparent);
+    }
+
+    .steps {
+      margin: 8px 0 0;
+      padding-left: 20px;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    button {
+      appearance: none;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 0.93rem;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--surface-2);
+      color: var(--text);
+      transition: transform 0.05s ease, opacity 0.15s ease, background 0.15s ease;
+    }
+    button:hover:not(:disabled) { opacity: 0.92; }
+    button:active:not(:disabled) { transform: translateY(1px); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    button.primary {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: transparent;
+    }
+    button.primary:hover:not(:disabled) { background: var(--accent-hover); }
+
+    button.danger {
+      color: var(--danger);
+      border-color: color-mix(in srgb, var(--danger) 45%, transparent);
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .meta-item {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .meta-label {
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+
+    .meta-value {
+      font-family: var(--mono);
+      font-size: 0.92rem;
+      font-weight: 600;
+      margin-top: 2px;
+      word-break: break-word;
+    }
+
+    .actions-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .action-card {
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 14px;
+    }
+    .action-card small {
+      font-weight: 400;
+      font-size: 0.8rem;
+      opacity: 0.85;
+    }
+
+    label.toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-top: 12px;
+      cursor: pointer;
+    }
+
+    .log-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    pre#log {
+      margin: 0;
+      background: #0b0f14;
+      color: #d6e1ec;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      min-height: 190px;
+      max-height: 360px;
+      overflow: auto;
+      font-family: var(--mono);
+      font-size: 0.84rem;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="card">
+      <div>
+        <h1>Optimizer <span class="badge">WebUSB</span></h1>
+        <p class="subtitle">Run Android ART dexopt directly from Chrome or Edge—no ADB download required.</p>
+      </div>
+      <a href="./">← Back to Guide</a>
+    </header>
+
+    <div id="unsupportedBanner" class="banner danger hidden">
+      <strong>WebUSB is unavailable in this browser/context.</strong>
+      Use a Chromium-based browser (Chrome, Edge, Brave, or Android Chrome over OTG) on HTTPS or <code>localhost</code>.
+    </div>
+
+    <section class="card">
+      <div class="row" style="justify-content: space-between;">
+        <div>
+          <strong>1. Connect Device</strong>
+          <ol class="steps">
+            <li>Enable <strong>USB Debugging</strong> in Android Developer Options and plug in a USB data cable.</li>
+            <li>Close any desktop ADB server (<code>adb kill-server</code>) if it holds the USB connection.</li>
+            <li>Click <strong>Connect Android Device</strong> and tap <strong>Allow</strong> on your phone's prompt.</li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="row" style="margin-top: 14px;">
+        <button id="connectBtn" class="primary">Connect Android Device</button>
+        <button id="disconnectBtn" disabled>Disconnect</button>
+        <span id="statusText" style="color: var(--muted); font-size: 0.9rem;">Not connected</span>
+      </div>
+
+      <div id="deviceMeta" class="meta-grid hidden">
+        <div class="meta-item">
+          <div class="meta-label">Device</div>
+          <div id="metaDevice" class="meta-value">—</div>
+        </div>
+        <div class="meta-item">
+          <div class="meta-label">Android</div>
+          <div id="metaAndroid" class="meta-value">—</div>
+        </div>
+        <div class="meta-item">
+          <div class="meta-label">API Level</div>
+          <div id="metaSdk" class="meta-value">—</div>
+        </div>
+        <div class="meta-item">
+          <div class="meta-label">Firmware</div>
+          <div id="metaBuild" class="meta-value">—</div>
+        </div>
+      </div>
+
+      <div id="oldSdkBanner" class="banner warn hidden" style="margin-top: 12px;">
+        Android 6.0 and below (API &lt; 24) already pre-optimize apps natively and do not support <code>bg-dexopt-job</code>.
+      </div>
+    </section>
+
+    <section class="card">
+      <strong>2. Choose Action</strong>
+      <div class="actions-grid">
+        <button id="optimizeBtn" class="primary action-card" disabled>
+          <span>Optimize Apps (Recommended)</span>
+          <small>Uses <code>pm art</code> on Android 14+ or <code>bg-dexopt-job</code> on Android 7–13.</small>
+        </button>
+        <button id="forceBtn" class="action-card" disabled>
+          <span>Force Speed-Profile Compile</span>
+          <small>Runs <code>cmd package compile -m speed-profile -f -a</code> directly.</small>
+        </button>
+        <button id="resetBtn" class="danger action-card" disabled>
+          <span>Reset / Undo Optimization</span>
+          <small>Runs <code>cmd package compile --reset -a</code> to restore defaults.</small>
+        </button>
+      </div>
+
+      <label class="toggle">
+        <input id="autoFallback" type="checkbox" checked />
+        Auto-fallback to <code>cmd package compile -m speed-profile -f -a</code> if background dexopt returns <code>Failure</code>
+      </label>
+    </section>
+
+    <section class="card">
+      <div class="log-header">
+        <strong>Output Console</strong>
+        <div class="row">
+          <button id="abortBtn" class="danger hidden" style="padding: 6px 12px; font-size: 0.82rem;">Stop Command</button>
+          <button id="clearBtn" style="padding: 6px 12px; font-size: 0.82rem;">Clear</button>
+        </div>
+      </div>
+      <pre id="log">Ready. Connect a device with USB debugging enabled to begin.
+</pre>
+    </section>
+  </div>
+
+  <script type="module">
+    import { Adb, AdbDaemonTransport } from "https://esm.sh/@yume-chan/adb@2.6.4";
+    import AdbWebCredentialStore from "https://esm.sh/@yume-chan/adb-credential-web@2?deps=@yume-chan/adb@2.6.4";
+    import { AdbDaemonWebUsbDevice, AdbDaemonWebUsbDeviceManager } from "https://esm.sh/@yume-chan/adb-daemon-webusb@2.3.2?deps=@yume-chan/adb@2.6.4";
+
+    const manager = AdbDaemonWebUsbDeviceManager.BROWSER;
+    const credentialStore = new AdbWebCredentialStore("Optimizer WebUSB");
+
+    const unsupportedBanner = document.getElementById("unsupportedBanner");
+    const connectBtn = document.getElementById("connectBtn");
+    const disconnectBtn = document.getElementById("disconnectBtn");
+    const statusText = document.getElementById("statusText");
+    const deviceMeta = document.getElementById("deviceMeta");
+    const metaDevice = document.getElementById("metaDevice");
+    const metaAndroid = document.getElementById("metaAndroid");
+    const metaSdk = document.getElementById("metaSdk");
+    const metaBuild = document.getElementById("metaBuild");
+    const oldSdkBanner = document.getElementById("oldSdkBanner");
+
+    const optimizeBtn = document.getElementById("optimizeBtn");
+    const forceBtn = document.getElementById("forceBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const autoFallback = document.getElementById("autoFallback");
+    const abortBtn = document.getElementById("abortBtn");
+    const clearBtn = document.getElementById("clearBtn");
+    const logEl = document.getElementById("log");
+
+    let adb = null;
+    let sdkLevel = 0;
+    let busy = false;
+    let activeAbort = null;
+
+    function log(text) {
+      logEl.textContent += text;
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+
+    function logLine(text = "") {
+      log(text + "\n");
+    }
+
+    function setConnectedUi(connected) {
+      connectBtn.disabled = connected || busy || !manager;
+      disconnectBtn.disabled = !connected || busy;
+      const canRun = connected && !busy && sdkLevel >= 24;
+      optimizeBtn.disabled = !canRun;
+      forceBtn.disabled = !canRun;
+      resetBtn.disabled = !canRun;
+    }
+
+    if (!manager) {
+      unsupportedBanner.classList.remove("hidden");
+      connectBtn.disabled = true;
+      statusText.textContent = "WebUSB unsupported";
+    }
+
+    clearBtn.addEventListener("click", () => {
+      logEl.textContent = "";
+    });
+
+    abortBtn.addEventListener("click", () => {
+      if (activeAbort) {
+        activeAbort.abort(new Error("Stopped by user."));
+      }
+    });
+
+    async function runShell(command) {
+      logLine(`$ ${command}`);
+      activeAbort = new AbortController();
+      abortBtn.classList.remove("hidden");
+      let output = "";
+      try {
+        const proc = await adb.subprocess.noneProtocol.spawn(command, activeAbort.signal);
+        for await (const chunk of proc.output.pipeThrough(new TextDecoderStream())) {
+          output += chunk;
+          log(chunk);
+        }
+        await proc.exited;
+        if (output && !output.endsWith("\n")) {
+          logLine();
+        }
+      } finally {
+        activeAbort = null;
+        abortBtn.classList.add("hidden");
+      }
+      return output;
+    }
+
+    async function getProp(name) {
+      const out = await adb.subprocess.noneProtocol.spawnWaitText(["getprop", name]);
+      return out.trim();
+    }
+
+    async function disconnect() {
+      if (adb) {
+        try {
+          await adb.close();
+        } catch {
+          // Ignore close errors if device already unplugged.
+        }
+        adb = null;
+      }
+      sdkLevel = 0;
+      deviceMeta.classList.add("hidden");
+      oldSdkBanner.classList.add("hidden");
+      statusText.textContent = "Disconnected";
+      setConnectedUi(false);
+    }
+
+    disconnectBtn.addEventListener("click", async () => {
+      await disconnect();
+      logLine("Disconnected.");
+    });
+
+    connectBtn.addEventListener("click", async () => {
+      if (!manager) return;
+      try {
+        const usbDevice = await manager.requestDevice();
+        if (!usbDevice) return;
+
+        busy = true;
+        statusText.textContent = "Connecting...";
+        setConnectedUi(false);
+        logLine(`Connecting to ${usbDevice.name || usbDevice.serial}...`);
+
+        let connection;
+        try {
+          connection = await usbDevice.connect();
+        } catch (err) {
+          if (err instanceof AdbDaemonWebUsbDevice.DeviceBusyError) {
+            throw new Error(
+              "USB interface is busy. Close desktop ADB (run `adb kill-server`) or other WebUSB tabs, then retry."
+            );
+          }
+          throw err;
+        }
+
+        statusText.textContent = "Check phone for USB debugging prompt...";
+        logLine("Authenticating (tap Allow on your phone if prompted)...");
+
+        const transport = await AdbDaemonTransport.authenticate({
+          serial: usbDevice.serial,
+          connection,
+          credentialStore,
+        });
+
+        adb = new Adb(transport);
+        transport.disconnected.then(() => {
+          if (adb) {
+            logLine("\nDevice disconnected.");
+            disconnect();
+          }
+        });
+
+        const [deviceName, product, androidVer, sdkStr, buildId] = await Promise.all([
+          getProp("ro.product.device"),
+          getProp("ro.build.product"),
+          getProp("ro.build.version.release"),
+          getProp("ro.build.version.sdk"),
+          getProp("ro.build.id"),
+        ]);
+
+        sdkLevel = parseInt(sdkStr, 10) || 0;
+        metaDevice.textContent = `${deviceName || "unknown"} (${product || "?"})`;
+        metaAndroid.textContent = androidVer || "unknown";
+        metaSdk.textContent = sdkLevel ? `API ${sdkLevel}` : "unknown";
+        metaBuild.textContent = buildId || "unknown";
+        deviceMeta.classList.remove("hidden");
+
+        if (sdkLevel > 0 && sdkLevel < 24) {
+          oldSdkBanner.classList.remove("hidden");
+        } else {
+          oldSdkBanner.classList.add("hidden");
+        }
+
+        statusText.textContent = `Connected: ${deviceName || usbDevice.serial}`;
+        logLine(`Connected to ${metaDevice.textContent} — Android ${metaAndroid.textContent} (API ${sdkLevel}).`);
+      } catch (err) {
+        logLine(`Error: ${err?.message || err}`);
+        await disconnect();
+      } finally {
+        busy = false;
+        setConnectedUi(Boolean(adb));
+      }
+    });
+
+    async function runTask(label, fn) {
+      if (!adb || busy) return;
+      busy = true;
+      setConnectedUi(true);
+      logLine(`\n=== ${label} ===`);
+      try {
+        await fn();
+      } catch (err) {
+        logLine(`Error: ${err?.message || err}`);
+      } finally {
+        busy = false;
+        setConnectedUi(Boolean(adb));
+      }
+    }
+
+    optimizeBtn.addEventListener("click", () =>
+      runTask("Optimize Apps", async () => {
+        const cmd = sdkLevel >= 34
+          ? "pm art dexopt-packages -r bg-dexopt"
+          : "cmd package bg-dexopt-job";
+        const out = await runShell(cmd);
+        const failed = /^(Failure|Error|Unknown command)/im.test(out.trim());
+        if (failed && autoFallback.checked) {
+          logLine("Background dexopt failed. Running fallback: cmd package compile -m speed-profile -f -a");
+          await runShell("cmd package compile -m speed-profile -f -a");
+        }
+        logLine("Optimization finished!");
+      })
+    );
+
+    forceBtn.addEventListener("click", () =>
+      runTask("Force Speed-Profile Compile", async () => {
+        logLine("Compiling all packages with speed-profile (this may take 5–20 minutes)...");
+        await runShell("cmd package compile -m speed-profile -f -a");
+        logLine("Optimization finished!");
+      })
+    );
+
+    resetBtn.addEventListener("click", () =>
+      runTask("Reset Compilation", async () => {
+        await runShell("cmd package compile --reset -a");
+        if (sdkLevel >= 34) {
+          await runShell("pm art cleanup");
+        }
+        logLine("Reset complete! Please reboot your device to restore defaults.");
+      })
+    );
+  </script>
+</body>
+</html>
