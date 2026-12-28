@@ -60,8 +60,10 @@ And it seems to improve idle drain (high battery usage by the system) because we
 
 If you don't have adb installed, either use the **[WebUSB browser runner](https://kelvincrag.github.io/Optimizer/webusb.html)** (no download needed), let `optimizer_script.bat` auto-download ADB, or grab Platform-Tools [here](https://developer.android.com/studio/releases/platform-tools).
 
-# [Run in Browser (WebUSB)](https://kelvincrag.github.io/Optimizer/webusb.html) | [Download Script](https://github.com/KelvinCrag/Optimizer/releases) [![Github All Releases](https://img.shields.io/github/downloads/kelvincrag/optimizer/total.svg)]()
- 
+### [Run in Browser (WebUSB)](https://kelvincrag.github.io/Optimizer/webusb.html)
+
+## [Download Script](https://github.com/KelvinCrag/Optimizer/releases) [![Github All Releases](https://img.shields.io/github/downloads/kelvincrag/optimizer/total.svg)](https://github.com/KelvinCrag/Optimizer/releases)
+
 
 ## F.A.Q
 1. **How do I install and use the script (or WebUSB)?**
